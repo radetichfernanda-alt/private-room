@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fernanda Radetich — Private Room</title>
+<meta name="description" content="Private Room, an interactive project by Fernanda Radetich.">
+<meta name="author" content="Fernanda Radetich">
+<style>
+body{background:#111;color:#eee;font-family:Arial,sans-serif;max-width:500px;margin:auto;padding:24px;line-height:1.5}
+h1{text-align:center;letter-spacing:4px;font-size:22px}
+.box{border:1px solid #333;padding:20px;border-radius:12px;background:#181818;margin-top:18px}
+label{font-size:12px;opacity:.7;display:block;margin-top:10px}
+input{width:100%;padding:12px;margin-top:4px;background:#000;border:1px solid #444;border-radius:8px;color:#eee;font-size:15px;box-sizing:border-box}
+button{width:100%;padding:14px;margin-top:14px;font-size:15px;cursor:pointer;border:none;border-radius:8px;background:#eee;color:#111;font-weight:bold}
+button.ghost{background:transparent;color:#eee;border:1px solid #444;font-weight:normal}
+.msg{font-size:13px;text-align:center;margin-top:12px;min-height:18px;opacity:.85}
+.hidden{display:none}
+.small{font-size:11px;opacity:.5;text-align:center;margin-top:20px}
+</style>
+</head><body>
+
+<h1>PRIVATE ROOM</h1>
+
+<!-- PUBLIC AREA: access form -->
+<div id="auth" class="box">
+  <label>Email</label>
+  <input id="email" type="email" placeholder="you@email.com">
+  <label>Password</label>
+  <input id="password" type="password" placeholder="••••••••">
+  <button onclick="registrarse()">Create account</button>
+  <button class="ghost" onclick="entrar()">I already have an account — Log in</button>
+  <div id="msg" class="msg"></div>
+</div>
+
+<!-- PRIVATE AREA: only visible when logged in -->
+<div id="privado" class="box hidden">
+  <p>Welcome to the private room, <b id="userEmail"></b>.</p>
+  <p style="opacity:.8">This is the information only registered members can see. Google cannot see this area.</p>
+  <button class="ghost" onclick="salir()">Log out</button>
+</div>
+
+<div class="small">Fernanda Radetich · 2026</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ===== PEGA AQUÍ TUS DOS CLAVES DE SUPABASE =====
+const SUPABASE_URL = "https://kveyglcumfdtxkllnuxr.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_Ac03iHd8vQnDe8FojF7CEA_V8rhXSwo";
+// ================================================
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const msg = document.getElementById("msg");
+
+async function registrarse(){
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+  const { error } = await db.auth.signUp({ email, password });
+  msg.textContent = error ? error.message : "Account created. You can log in now.";
+}
+
+async function entrar(){
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  if(error) msg.textContent = error.message;
+}
+
+async function salir(){
+  await db.auth.signOut();
+}
+
+// Muestra u oculta la zona privada según haya sesión
+function actualizar(session){
+  if(session){
+    document.getElementById("auth").classList.add("hidden");
+    document.getElementById("privado").classList.remove("hidden");
+    document.getElementById("userEmail").textContent = session.user.email;
+  } else {
+    document.getElementById("auth").classList.remove("hidden");
+    document.getElementById("privado").classList.add("hidden");
+  }
+}
+
+db.auth.getSession().then(({ data }) => actualizar(data.session));
+db.auth.onAuthStateChange((_event, session) => actualizar(session));
+</script>
+
+</body></html>
